@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "seed": "node src/seeds/games.seed.js"
+    "import:rawg": "node src/seeds/rawg-import.js"
   },
   "repository": {
     "type": "git",

@@ -5,12 +5,13 @@ import { create, getAll, getById, remove, update } from '../controllers/game.con
 
 const router = Router();
 
-router.use(authMiddleware);
-
+// Lectura pública — no requieren token
 router.get('/', getAll);
 router.get('/:id', getById);
-router.post('/', requireAdmin, create);
-router.put('/:id', requireAdmin, update);
-router.delete('/:id', requireAdmin, remove);
+
+// Escritura — requieren token válido y rol admin
+router.post('/', authMiddleware, requireAdmin, create);
+router.put('/:id', authMiddleware, requireAdmin, update);
+router.delete('/:id', authMiddleware, requireAdmin, remove);
 
 export default router;
