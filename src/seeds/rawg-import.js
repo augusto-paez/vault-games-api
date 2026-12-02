@@ -172,9 +172,9 @@ const mapGame = async (rawGame) => {
     descripcion = `${rawGame.name} — Sin descripción disponible.`;
   }
 
-  // Truncar descripcion a 1000 caracteres para mantener el modelo limpio
-  if (descripcion.length > 1000) {
-    descripcion = descripcion.slice(0, 997) + '...';
+  // Truncar descripcion a 3000 caracteres para mantener el modelo limpio
+  if (descripcion.length > 3000) {
+    descripcion = descripcion.slice(0, 2997) + '...';
   }
 
   return {
