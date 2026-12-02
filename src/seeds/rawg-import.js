@@ -5,10 +5,12 @@
  *   node src/seeds/rawg-import.js
  *   node src/seeds/rawg-import.js --pages 5
  *   node src/seeds/rawg-import.js --pages 3 --page-size 40
+ *   node src/seeds/rawg-import.js --pages 3 --start-page 4
  *
  * Opciones:
- *   --pages <n>      Cantidad de páginas a importar (default: 3, máx recomendado: 10)
- *   --page-size <n>  Juegos por página (default: 40, máx: 40 según RAWG)
+ *   --pages <n>       Cantidad de páginas a importar (default: 3, máx recomendado: 10)
+ *   --page-size <n>   Juegos por página (default: 40, máx: 40 según RAWG)
+ *   --start-page <n>  Página de RAWG desde la que empezar (default: 1)
  */
 
 import 'dotenv/config';
@@ -77,7 +79,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const parseArgs = () => {
   const args = process.argv.slice(2);
-  const result = { pages: 3, pageSize: 40 };
+  const result = { pages: 3, pageSize: 40, startPage: 1 };
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--pages' && args[i + 1]) {
@@ -85,6 +87,9 @@ const parseArgs = () => {
     }
     if (args[i] === '--page-size' && args[i + 1]) {
       result.pageSize = Math.min(40, Math.max(1, Number.parseInt(args[i + 1], 10) || 40));
+    }
+    if (args[i] === '--start-page' && args[i + 1]) {
+      result.startPage = Math.max(1, Number.parseInt(args[i + 1], 10) || 1);
     }
   }
 
@@ -120,25 +125,6 @@ const extractYear = (released) => {
   return Number.isNaN(year) ? null : year;
 };
 
-// Busca la desarrolladora del juego en un endpoint separado.
-// Si falla no detiene la importación — devuelve un fallback.
-const fetchDeveloper = async (gameId) => {
-  try {
-    const url = `${RAWG_BASE_URL}/games/${gameId}/development-team?key=${RAWG_API_KEY}&page_size=5`;
-    const res = await fetch(url);
-    if (!res.ok) return 'Desconocida';
-
-    const data = await res.json();
-    const devTeam = (data.results || []).find((p) => p.positions?.some((pos) => pos.slug === 'developer'));
-    if (devTeam?.name) return devTeam.name;
-
-    // Fallback: primer resultado
-    return data.results?.[0]?.name || 'Desconocida';
-  } catch {
-    return 'Desconocida';
-  }
-};
-
 const fetchGamesPage = async (page, pageSize) => {
   const url = `${RAWG_BASE_URL}/games?key=${RAWG_API_KEY}&page=${page}&page_size=${pageSize}&ordering=-rating&metacritic=60,100`;
   const res = await fetch(url);
@@ -164,21 +150,22 @@ const mapGame = async (rawGame) => {
   if (platforms.length === 0) return null;
   if (!year) return null;
 
-  // Descripción: se obtiene del campo short_screenshots si no hay descripción en el listado.
-  // El endpoint de listado no incluye descripcion, se usa el slug como placeholder
-  // hasta que el caller la enriquezca. Obtenemos la descripcion del detalle del juego.
-  let descripcion = rawGame.description_raw?.trim();
-  if (!descripcion) {
-    // Fetch del detalle para obtener descripcion
-    try {
-      const detailRes = await fetch(`${RAWG_BASE_URL}/games/${rawGame.id}?key=${RAWG_API_KEY}`);
-      if (detailRes.ok) {
-        const detail = await detailRes.json();
-        descripcion = detail.description_raw?.trim() || '';
+  // Obtenemos descripción y desarrolladora en un único fetch al detalle del juego.
+  let descripcion = rawGame.description_raw?.trim() || '';
+  let desarrolladora = 'Desconocida';
+  try {
+    const detailRes = await fetch(`${RAWG_BASE_URL}/games/${rawGame.id}?key=${RAWG_API_KEY}`);
+    if (detailRes.ok) {
+      const detail = await detailRes.json();
+      descripcion = detail.description_raw?.trim() || '';
+      if (detail.developers?.length > 0) {
+        desarrolladora = detail.developers[0].name;
+      } else if (detail.publishers?.length > 0) {
+        desarrolladora = detail.publishers[0].name;
       }
-    } catch {
-      descripcion = '';
     }
+  } catch {
+    // mantiene valores por defecto
   }
 
   if (!descripcion) {
@@ -188,22 +175,6 @@ const mapGame = async (rawGame) => {
   // Truncar descripcion a 1000 caracteres para mantener el modelo limpio
   if (descripcion.length > 1000) {
     descripcion = descripcion.slice(0, 997) + '...';
-  }
-
-  // Desarrolladora: intentar obtener de los developers del detalle
-  let desarrolladora = 'Desconocida';
-  try {
-    const detailRes = await fetch(`${RAWG_BASE_URL}/games/${rawGame.id}?key=${RAWG_API_KEY}`);
-    if (detailRes.ok) {
-      const detail = await detailRes.json();
-      if (detail.developers?.length > 0) {
-        desarrolladora = detail.developers[0].name;
-      } else if (detail.publishers?.length > 0) {
-        desarrolladora = detail.publishers[0].name;
-      }
-    }
-  } catch {
-    // mantiene 'Desconocida'
   }
 
   return {
@@ -227,9 +198,9 @@ const run = async () => {
     return;
   }
 
-  const { pages, pageSize } = parseArgs();
+  const { pages, pageSize, startPage } = parseArgs();
 
-  console.log(`Iniciando importación desde RAWG: ${pages} página(s) × ${pageSize} juegos...`);
+  console.log(`Iniciando importación desde RAWG: ${pages} página(s) × ${pageSize} juegos (desde página ${startPage})...`);
 
   await connectDB();
 
@@ -237,8 +208,9 @@ const run = async () => {
   let skipped = 0;
   let discarded = 0;
 
-  for (let page = 1; page <= pages; page++) {
-    console.log(`\nProcesando página ${page}/${pages}...`);
+  for (let i = 0; i < pages; i++) {
+    const page = startPage + i;
+    console.log(`\nProcesando página ${page} (${i + 1}/${pages})...`);
 
     let rawGames;
     try {
