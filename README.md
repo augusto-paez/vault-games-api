@@ -4,11 +4,11 @@ Provee autenticación con JWT, gestión del catálogo de videojuegos, perfiles d
 
 ## Stack
 
-- **Runtime:** Node.js
+- **Runtime:** Node.js 24
 - **Framework:** Express 5
 - **Base de datos:** MongoDB Atlas con Mongoose
 - **Autenticación:** JWT + bcrypt
-- **Deployment:** Render
+- **Deployment:** [Render]()
 
 ## Endpoints
 
@@ -65,7 +65,6 @@ RAWG_API_KEY=
 
 ```bash
 pnpm run dev          # Servidor en modo desarrollo con nodemon
-pnpm run start        # Servidor en producción
 pnpm run import:rawg  # Importa juegos desde la API de RAWG
 ```
 
@@ -79,41 +78,3 @@ pnpm run import:rawg --pages 5 --start-page 4    # 5 páginas desde la página 4
 ```
 
 Opciones: `--pages` (default 3), `--page-size` (default 40, máx 40), `--start-page` (default 1).
-
-## Estructura del proyecto
-
-```
-src/
-├── config/
-│   └── db.js                   # Conexión a MongoDB Atlas
-├── controllers/
-│   ├── auth.controller.js
-│   ├── game.controller.js
-│   └── profile.controller.js
-├── middleware/
-│   ├── auth.middleware.js      # Verificación del JWT
-│   └── role.middleware.js      # Verificación de rol admin
-├── models/
-│   ├── User.model.js
-│   ├── Game.model.js
-│   └── Profile.model.js
-├── routes/
-│   ├── auth.routes.js
-│   ├── game.routes.js
-│   └── profile.routes.js
-├── seeds/
-│   └── rawg-import.js          # Script de importación desde RAWG
-├── services/
-│   ├── auth.service.js
-│   ├── game.service.js
-│   └── profile.service.js
-└── app.js
-server.js
-```
-
-## Despliegue en Render
-
-1. Crear un nuevo Web Service apuntando al repositorio.
-2. Build command: `pnpm install`
-3. Start command: `pnpm run start`
-4. Agregar las variables de entorno en el panel de Render.
