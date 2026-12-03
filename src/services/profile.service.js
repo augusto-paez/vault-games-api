@@ -10,7 +10,6 @@ const createHttpError = (statusCode, message) => {
   return error;
 };
 
-// Centraliza la verificación de existencia y pertenencia para evitar fugas de acceso entre usuarios.
 const findOwnedProfile = async (profileId, userId) => {
   if (!mongoose.Types.ObjectId.isValid(profileId)) {
     throw createHttpError(404, 'Perfil no encontrado');

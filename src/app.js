@@ -6,7 +6,6 @@ import profileRoutes from './routes/profile.routes.js';
 
 const app = express();
 
-// En desarrollo se acepta cualquier origen; en producción se restringe a la URL del frontend.
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || '*',
