@@ -1,18 +1,3 @@
-/**
- * Script de importación desde la API de RAWG (https://rawg.io/apidocs)
- *
- * Uso:
- *   node src/seeds/rawg-import.js
- *   node src/seeds/rawg-import.js --pages 5
- *   node src/seeds/rawg-import.js --pages 3 --page-size 40
- *   node src/seeds/rawg-import.js --pages 3 --start-page 4
- *
- * Opciones:
- *   --pages <n>       Cantidad de páginas a importar (default: 3, máx recomendado: 10)
- *   --page-size <n>   Juegos por página (default: 40, máx: 40 según RAWG)
- *   --start-page <n>  Página de RAWG desde la que empezar (default: 1)
- */
-
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import connectDB from '../config/db.js';
@@ -38,7 +23,7 @@ const GENRE_MAP = {
   'fighting': 'Acción',
   'arcade': 'Acción',
   'casual': 'Simulación',
-  'indie': null, // se ignora — no es un género del modelo
+  'indie': null,
   'massively-multiplayer': null,
   'family': null,
   'board-games': 'Puzzle',
@@ -172,7 +157,6 @@ const mapGame = async (rawGame) => {
     descripcion = `${rawGame.name} — Sin descripción disponible.`;
   }
 
-  // Truncar descripcion a 3000 caracteres para mantener el modelo limpio
   if (descripcion.length > 3000) {
     descripcion = descripcion.slice(0, 2997) + '...';
   }
@@ -221,7 +205,7 @@ const run = async () => {
     }
 
     for (const rawGame of rawGames) {
-      // Anti-duplicados por título (igual que el seed original)
+      // Anti-duplicados por título
       const existing = await Game.findOne({ titulo: rawGame.name.trim() }).lean();
       if (existing) {
         skipped += 1;
@@ -232,7 +216,7 @@ const run = async () => {
       let gameData;
       try {
         gameData = await mapGame(rawGame);
-        // Pausa pequeña para no saturar la API (rate limit: 20k/mes)
+        // Pausa para no saturar la API 
         await sleep(300);
       } catch (err) {
         console.error(`\n  Error mapeando "${rawGame.name}": ${err.message}`);
