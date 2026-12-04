@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Profile from '../models/Profile.model.js';
 import Game from '../models/Game.model.js';
 
-const VALID_PROFILE_TYPES = ['adulto', 'niño'];
+
 
 const createHttpError = (statusCode, message) => {
   const error = new Error(message);
@@ -38,7 +38,7 @@ export const getProfileById = async (profileId, userId) => {
 };
 
 export const createProfile = async (userId, payload = {}) => {
-  const { nombre, edad, tipo, avatar = '' } = payload;
+  const { nombre, edad, avatar = '' } = payload;
 
   if (!nombre?.trim()) {
     throw createHttpError(400, 'El nombre del perfil es requerido');
@@ -49,15 +49,10 @@ export const createProfile = async (userId, payload = {}) => {
     throw createHttpError(400, 'La edad debe ser un número mayor o igual a 1');
   }
 
-  if (!VALID_PROFILE_TYPES.includes(tipo)) {
-    throw createHttpError(400, "El tipo de perfil debe ser 'adulto' o 'niño'");
-  }
-
   return Profile.create({
     userId,
     nombre: nombre.trim(),
     edad: parsedAge,
-    tipo,
     avatar: avatar ? String(avatar).trim() : '',
   });
 };
@@ -80,13 +75,6 @@ export const updateProfile = async (profileId, userId, payload = {}) => {
       throw createHttpError(400, 'La edad debe ser un número mayor o igual a 1');
     }
     updates.edad = parsedAge;
-  }
-
-  if (payload.tipo !== undefined) {
-    if (!VALID_PROFILE_TYPES.includes(payload.tipo)) {
-      throw createHttpError(400, "El tipo de perfil debe ser 'adulto' o 'niño'");
-    }
-    updates.tipo = payload.tipo;
   }
 
   if (payload.avatar !== undefined) {

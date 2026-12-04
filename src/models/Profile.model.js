@@ -22,14 +22,6 @@ const profileSchema = new mongoose.Schema(
       required: [true, 'La edad es requerida'],
       min: [1, 'La edad mínima es 1'],
     },
-    tipo: {
-      type: String,
-      enum: {
-        values: ['adulto', 'niño'],
-        message: "El tipo de perfil debe ser 'adulto' o 'niño'",
-      },
-      required: [true, 'El tipo de perfil es requerido'],
-    },
     watchlist: [
       {
         type: mongoose.Schema.Types.ObjectId,
